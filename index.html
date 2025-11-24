@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanizm działania Antagonistów Witaminy K</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Animation Keyframes */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(74, 222, 128, 0.2); }
+            50% { box-shadow: 0 0 20px rgba(74, 222, 128, 0.6); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .molecule {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Specific Medical Element Styles */
+        .enzyme-vkor {
+            fill: #3b82f6;
+            filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.5));
+        }
+        .enzyme-gsk {
+            fill: #f59e0b;
+            filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+        }
+        .drug-molecule {
+            fill: #ef4444;
+            filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.8));
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .status-badge {
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Tooltip style */
+        .tooltip {
+            visibility: hidden;
+            background-color: #1e293b;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            border: 1px solid #475569;
+            width: 200px;
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+
+        .tooltip-container:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- Sidebar Controls & Info -->
+    <div class="lg:w-1/3 w-full h-auto lg:h-full p-6 flex flex-col gap-4 relative z-20 glass-panel overflow-y-auto border-r border-slate-700">
+        <h1 class="text-2xl font-bold text-white mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-capsules text-blue-400"></i>
+            Antagoniści Witaminy K
+        </h1>
+        <p class="text-slate-400 text-sm mb-4">
+            Symulacja mechanizmu działania leków przeciwkrzepliwych (np. Warfaryna, Acenokumarol) wewnątrz hepatocyta.
+        </p>
+
+        <!-- Status Panel -->
+        <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+            <h2 class="text-xs font-bold uppercase text-slate-500 tracking-wider mb-3">Stan Pacjenta</h2>
+            
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-sm">Terapia VKA:</span>
+                <span id="drug-status" class="status-badge px-2 py-1 rounded text-xs font-bold bg-green-900 text-green-300">BRAK (Norma)</span>
+            </div>
+
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-sm">INR (Symulowany):</span>
+                <span id="inr-value" class="text-lg font-mono font-bold text-white">1.0</span>
+            </div>
+
+            <div class="w-full bg-slate-700 rounded-full h-2.5 mb-1 mt-2">
+                <div id="vit-k-bar" class="bg-green-500 h-2.5 rounded-full" style="width: 100%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-400">
+                <span>Poziom aktywnej Wit. K (KH2)</span>
+                <span id="vit-k-text">100%</span>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="grid grid-cols-2 gap-3">
+            <button id="btn-toggle-drug" class="bg-blue-600 hover:bg-blue-500 text-white py-3 px-4 rounded-lg font-semibold transition-all shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-pills"></i> Podaj VKA
+            </button>
+            <button id="btn-reset" class="bg-slate-700 hover:bg-slate-600 text-white py-3 px-4 rounded-lg font-semibold transition-all border border-slate-600 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-rotate-right"></i> Reset
+            </button>
+        </div>
+
+        <!-- Legend / Explanation -->
+        <div class="mt-4 space-y-3 text-sm text-slate-300">
+            <div class="flex items-start gap-3 tooltip-container relative p-2 hover:bg-slate-800/50 rounded cursor-help">
+                <div class="w-4 h-4 rounded-full bg-green-500 mt-1 shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
+                <div>
+                    <strong class="text-white">Witamina K (KH2)</strong>
+                    <p class="text-xs text-slate-400">Forma zredukowana (aktywna). Niezbędna do aktywacji czynników.</p>
+                </div>
+            </div>
+            
+            <div class="flex items-start gap-3 tooltip-container relative p-2 hover:bg-slate-800/50 rounded cursor-help">
+                <div class="w-4 h-4 rounded-full bg-purple-500 mt-1 shadow-[0_0_10px_rgba(168,85,247,0.5)] border border-white/20"></div>
+                <div>
+                    <strong class="text-white">Witamina K (KO)</strong>
+                    <p class="text-xs text-slate-400">Forma utleniona (Epoksyd). Bezużyteczna bez regeneracji przez VKOR.</p>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3 tooltip-container relative p-2 hover:bg-slate-800/50 rounded cursor-help">
+                <div class="w-4 h-4 rounded bg-blue-500 mt-1 shadow-[0_0_10px_rgba(59,130,246,0.5)]"></div>
+                <div>
+                    <strong class="text-white">Enzym VKORC1</strong>
+                    <p class="text-xs text-slate-400">Odtwarza aktywną witaminę K. To główny cel leków VKA.</p>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3 tooltip-container relative p-2 hover:bg-slate-800/50 rounded cursor-help">
+                <div class="w-4 h-4 rounded bg-orange-500 mt-1 shadow-[0_0_10px_rgba(249,115,22,0.5)]"></div>
+                <div>
+                    <strong class="text-white">Gamma-Karboksylaza</strong>
+                    <p class="text-xs text-slate-400">Aktywuje czynniki krzepnięcia zużywając zredukowaną Wit. K.</p>
+                </div>
+            </div>
+            
+            <div class="mt-4 p-3 bg-red-900/20 border border-red-900/50 rounded-lg text-xs text-red-200 hidden" id="alert-box">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                <strong>Blokada VKOR:</strong> Zapasy aktywnej witaminy K wyczerpują się. Czynniki krzepnięcia opuszczają wątrobę w formie nieaktywnej.
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulation Canvas Container -->
+    <div class="flex-1 relative bg-slate-900 overflow-hidden">
+        <!-- Background Elements (CSS) -->
+        <div class="absolute inset-0 z-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle at 50% 50%, #1e293b 2px, transparent 2px); background-size: 30px 30px;"></div>
+        
+        <!-- Canvas for Particles -->
+        <canvas id="simCanvas" class="absolute inset-0 z-10"></canvas>
+
+        <!-- Overlay UI (Labels embedded in scene) -->
+        <div class="absolute top-4 left-4 z-20 bg-black/40 px-3 py-1 rounded text-xs text-slate-400 backdrop-blur-sm border border-white/5">
+            Prekursory (nieaktywne)
+        </div>
+        <div class="absolute top-4 right-4 z-20 bg-black/40 px-3 py-1 rounded text-xs text-slate-400 backdrop-blur-sm border border-white/5">
+            Do Krwiobiegu
+        </div>
+        <div class="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-20 bg-black/40 px-3 py-1 rounded text-xs text-slate-400 backdrop-blur-sm border border-white/5">
+            Cykl Witaminy K (Hepatocyt)
+        </div>
+    </div>
+
+<script>
+    /**
+     * VKA Simulation Engine
+     * Uses Canvas API for rendering biological processes visually.
+     */
+    
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // State Variables
+    let isDrugActive = false;
+    let width, height;
+    let particles = [];
+    let vitKLevel = 100; // 0 to 100 representing Reduced Vit K availability
+    let epoxideLevel = 0; // 0 to 100 representing Oxidized Vit K buildup
+    let simulationTime = 0;
+    let factorSpawnTimer = 0;
+    
+    // Configuration
+    const CONFIG = {
+        spawnRate: 90, // frames between spawns
+        baseSpeed: 1.5,
+        consumptionRate: 15, // How much Vit K is used per factor
+        regenerationRate: 0.5, // How fast VKOR regenerates Vit K normally
+        inhibitionFactor: 0.02, // How slow VKOR becomes when inhibited
+        colors: {
+            inactiveFactor: '#94a3b8', // Slate 400
+            activeFactor: '#22d3ee', // Cyan 400
+            failedFactor: '#475569', // Slate 600 (Darker, useless)
+            vitK_Reduced: '#4ade80', // Green 400
+            vitK_Oxidized: '#a855f7', // Purple 500
+            drug: '#ef4444', // Red 500
+            enzyme_GGCX: '#f59e0b', // Amber 500
+            enzyme_VKOR: '#3b82f6' // Blue 500
+        }
+    };
+
+    // DOM Elements
+    const btnToggle = document.getElementById('btn-toggle-drug');
+    const btnReset = document.getElementById('btn-reset');
+    const statusBadge = document.getElementById('drug-status');
+    const inrValue = document.getElementById('inr-value');
+    const vitKBar = document.getElementById('vit-k-bar');
+    const vitKText = document.getElementById('vit-k-text');
+    const alertBox = document.getElementById('alert-box');
+
+    // --- Resize Handler ---
+    function resize() {
+        width = canvas.parentElement.clientWidth;
+        height = canvas.parentElement.clientHeight;
+        canvas.width = width;
+        canvas.height = height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Classes ---
+
+    class Factor {
+        constructor() {
+            this.x = -40;
+            this.y = height * 0.25; // Top path (Carboxylase path)
+            this.radius = 12;
+            this.type = 'precursor'; // precursor, active, inactive
+            this.processed = false;
+            this.id = Math.random();
+            // Random labels for factors: II, VII, IX, X
+            const labels = ['II', 'VII', 'IX', 'X', 'Prot C', 'Prot S'];
+            this.label = labels[Math.floor(Math.random() * labels.length)];
+        }
+
+        update() {
+            this.x += CONFIG.baseSpeed;
+            
+            // Interaction Zone (The Carboxylase Enzyme)
+            const enzymeX = width * 0.5;
+            const interactionRange = 40;
+
+            if (!this.processed && Math.abs(this.x - enzymeX) < interactionRange) {
+                this.interact();
+            }
+        }
+
+        interact() {
+            // Attempt to consume Reduced Vitamin K
+            if (vitKLevel >= CONFIG.consumptionRate) {
+                // SUCCESS: Carboxylation occurs
+                vitKLevel -= CONFIG.consumptionRate;
+                epoxideLevel += CONFIG.consumptionRate; // Convert to Epoxide
+                this.type = 'active';
+                createParticles(this.x, this.y, CONFIG.colors.vitK_Oxidized, 5, 'down'); // Visual waste dropping down
+            } else {
+                // FAILURE: Not enough Vit K
+                this.type = 'inactive';
+            }
+            this.processed = true;
+        }
+
+        draw() {
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            
+            // Glow effect
+            let color = CONFIG.colors.inactiveFactor;
+            if (this.type === 'active') color = CONFIG.colors.activeFactor;
+            if (this.type === 'inactive') color = CONFIG.colors.failedFactor;
+
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = color;
+            ctx.fillStyle = color;
+            
+            // Shape
+            if (this.type === 'active') {
+                // Star/Spiky shape for active
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    ctx.lineTo(Math.cos((18 + i * 72) * 0.0174533) * this.radius, 
+                               Math.sin((18 + i * 72) * 0.0174533) * this.radius);
+                    ctx.lineTo(Math.cos((54 + i * 72) * 0.0174533) * (this.radius/2), 
+                               Math.sin((54 + i * 72) * 0.0174533) * (this.radius/2));
+                }
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                // Circle for precursor/inactive
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Text
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(this.label, 0, 0);
+
+            // Subscript status
+            ctx.fillStyle = 'white';
+            ctx.font = '9px sans-serif';
+            let sub = "Glu";
+            if (this.type === 'active') sub = "Gla";
+            ctx.fillText(sub, 0, this.radius + 12);
+
+            ctx.restore();
+        }
+    }
+
+    class Particle {
+        constructor(x, y, color, direction) {
+            this.x = x;
+            this.y = y;
+            this.color = color;
+            this.size = Math.random() * 3 + 1;
+            this.speedX = (Math.random() - 0.5) * 2;
+            this.speedY = (Math.random() - 0.5) * 2;
+            if (direction === 'down') this.speedY = Math.abs(this.speedY) + 1;
+            if (direction === 'up') this.speedY = -Math.abs(this.speedY) - 1;
+            this.life = 1.0;
+        }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            this.life -= 0.02;
+        }
+        draw() {
+            ctx.globalAlpha = Math.max(0, this.life);
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    // --- Visual Effects ---
+    let effects = [];
+    function createParticles(x, y, color, count, direction) {
+        for(let i=0; i<count; i++) {
+            effects.push(new Particle(x, y, color, direction));
+        }
+    }
+
+    // --- Main Logic & Drawing ---
+
+    function drawMachinery() {
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const radius = height * 0.25; // Radius of the cycle path
+
+        // 1. Draw The Cycle Path
+        ctx.beginPath();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 10]);
+        ctx.ellipse(cx, cy, 60, radius, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 2. Draw Gamma-Glutamyl Carboxylase (Top Enzyme)
+        const topY = cy - radius;
+        ctx.fillStyle = CONFIG.colors.enzyme_GGCX;
+        ctx.shadowColor = CONFIG.colors.enzyme_GGCX;
+        ctx.shadowBlur = 15;
+        
+        ctx.beginPath();
+        ctx.roundRect(cx - 40, topY - 30, 80, 60, 10);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('GGCX', cx, topY);
+        ctx.font = '10px sans-serif';
+        ctx.fillText('Karboksylaza', cx, topY + 12);
+
+        // 3. Draw VKORC1 (Bottom Enzyme)
+        const botY = cy + radius;
+        ctx.fillStyle = CONFIG.colors.enzyme_VKOR;
+        ctx.shadowColor = CONFIG.colors.enzyme_VKOR;
+        ctx.shadowBlur = 15;
+
+        // Determine if inhibited visual
+        if (isDrugActive) {
+            ctx.fillStyle = '#64748b'; // Greyed out if blocked
+            ctx.shadowColor = 'transparent';
+        }
+
+        ctx.beginPath();
+        ctx.roundRect(cx - 40, botY - 30, 80, 60, 10);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('VKORC1', cx, botY);
+
+        // 4. Draw Drug Binding (if active)
+        if (isDrugActive) {
+            ctx.fillStyle = CONFIG.colors.drug;
+            ctx.shadowColor = CONFIG.colors.drug;
+            ctx.shadowBlur = 20;
+            ctx.beginPath();
+            // Draw a cross or block shape
+            ctx.moveTo(cx - 20, botY - 20);
+            ctx.lineTo(cx + 20, botY + 20);
+            ctx.moveTo(cx + 20, botY - 20);
+            ctx.lineTo(cx - 20, botY + 20);
+            ctx.strokeStyle = CONFIG.colors.drug;
+            ctx.lineWidth = 8;
+            ctx.stroke();
+            
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillStyle = '#fecaca';
+            ctx.fillText('BLOKADA', cx, botY + 45);
+        }
+
+        // 5. Draw Vitamin K Molecules in Cycle
+        // We visualize the "Flow" of Vit K
+        // Left side (Up): Regenerating (Epoxide -> Reduced)
+        // Right side (Down): Consuming (Reduced -> Epoxide) - Actually GGCX consumes, so it drops down
+        
+        // Draw pool visualizer around the cycle
+        // Green Orb (Active)
+        const activeOpacity = Math.min(1, vitKLevel / 50) + 0.2;
+        ctx.globalAlpha = activeOpacity;
+        ctx.fillStyle = CONFIG.colors.vitK_Reduced;
+        ctx.beginPath();
+        ctx.arc(cx - 70, cy, 15 + (vitKLevel/5), 0, Math.PI*2); // Size based on level
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('KH2', cx - 70, cy);
+        
+        // Purple Orb (Epoxide)
+        const epoxideOpacity = Math.min(1, epoxideLevel / 50) + 0.2;
+        ctx.globalAlpha = epoxideOpacity;
+        ctx.fillStyle = CONFIG.colors.vitK_Oxidized;
+        ctx.beginPath();
+        ctx.arc(cx + 70, cy, 15 + (epoxideLevel/5), 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff';
+        ctx.fillText('KO', cx + 70, cy);
+
+        // Flow arrows
+        drawArrow(cx - 60, cy + 60, cx - 60, cy - 60, CONFIG.colors.vitK_Reduced); // Up (Regen)
+        drawArrow(cx + 60, cy - 60, cx + 60, cy + 60, CONFIG.colors.vitK_Oxidized); // Down (Waste)
+    }
+
+    function drawArrow(x1, y1, x2, y2, color) {
+        const headlen = 10; 
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const angle = Math.atan2(dy, dx);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headlen * Math.cos(angle - Math.PI / 6), y2 - headlen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headlen * Math.cos(angle + Math.PI / 6), y2 - headlen * Math.sin(angle + Math.PI / 6));
+        ctx.fill();
+    }
+
+    // --- Simulation Loop ---
+
+    function animate() {
+        ctx.clearRect(0, 0, width, height);
+        simulationTime++;
+
+        // 1. Spawning Factors
+        if (simulationTime % CONFIG.spawnRate === 0) {
+            particles.push(new Factor());
+        }
+
+        // 2. VKORC1 Regeneration Logic
+        // Converts Epoxide (Purple) back to Reduced (Green)
+        // If drug is active, rate is massive reduced
+        let currentRegenRate = isDrugActive ? CONFIG.inhibitionFactor : CONFIG.regenerationRate;
+        
+        if (epoxideLevel > 0) {
+            // Visual particles for regeneration moving UP from VKOR
+            if (simulationTime % 10 === 0 && !isDrugActive) {
+               createParticles(width * 0.5, height * 0.5 + height * 0.25 - 30, CONFIG.colors.vitK_Reduced, 1, 'up');
+            }
+
+            let transfer = Math.min(epoxideLevel, currentRegenRate);
+            epoxideLevel -= transfer;
+            vitKLevel += transfer;
+        }
+        
+        // Cap levels
+        vitKLevel = Math.min(100, Math.max(0, vitKLevel));
+        epoxideLevel = Math.min(100, Math.max(0, epoxideLevel));
+
+        // 3. Draw Scene
+        drawMachinery();
+
+        // 4. Update Factors
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            p.update();
+            p.draw();
+            if (p.x > width + 50) {
+                particles.splice(i, 1);
+            }
+        }
+
+        // 5. Update Effects
+        for (let i = effects.length - 1; i >= 0; i--) {
+            let e = effects[i];
+            e.update();
+            e.draw();
+            if (e.life <= 0) effects.splice(i, 1);
+        }
+
+        updateUI();
+        requestAnimationFrame(animate);
+    }
+
+    // --- UI Logic ---
+
+    function updateUI() {
+        // Bar
+        vitKBar.style.width = `${vitKLevel}%`;
+        vitKText.innerText = `${Math.round(vitKLevel)}%`;
+        
+        // Color of bar changes if low
+        if (vitKLevel < 30) vitKBar.className = "h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]";
+        else vitKBar.className = "h-2.5 rounded-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]";
+
+        // INR Simulation (Rough approximation based on Active Vit K)
+        // High Vit K = INR 1.0
+        // Low Vit K = INR goes up
+        let simulatedINR = 1.0 + ( (100 - vitKLevel) / 20 ); 
+        if(simulatedINR > 1.0) simulatedINR = simulatedINR + (Math.random() * 0.1); // Add jitter
+        inrValue.innerText = simulatedINR.toFixed(2);
+        
+        if(simulatedINR > 2.0 && simulatedINR < 3.0) inrValue.style.color = "#4ade80"; // Therapeutic range
+        else if (simulatedINR >= 3.0) inrValue.style.color = "#ef4444"; // Dangerous
+        else inrValue.style.color = "white";
+
+        // Alert box
+        if (isDrugActive && vitKLevel < 20) {
+            alertBox.classList.remove('hidden');
+        } else {
+            alertBox.classList.add('hidden');
+        }
+    }
+
+    // --- Event Listeners ---
+
+    btnToggle.addEventListener('click', () => {
+        isDrugActive = !isDrugActive;
+        if (isDrugActive) {
+            btnToggle.innerHTML = '<i class="fa-solid fa-ban"></i> Odstaw VKA';
+            btnToggle.classList.remove('bg-blue-600', 'hover:bg-blue-500');
+            btnToggle.classList.add('bg-red-600', 'hover:bg-red-500');
+            
+            statusBadge.innerText = "AKTYWNA (Blokada VKOR)";
+            statusBadge.classList.remove('bg-green-900', 'text-green-300');
+            statusBadge.classList.add('bg-red-900', 'text-red-300');
+        } else {
+            btnToggle.innerHTML = '<i class="fa-solid fa-pills"></i> Podaj VKA';
+            btnToggle.classList.add('bg-blue-600', 'hover:bg-blue-500');
+            btnToggle.classList.remove('bg-red-600', 'hover:bg-red-500');
+            
+            statusBadge.innerText = "BRAK (Norma)";
+            statusBadge.classList.add('bg-green-900', 'text-green-300');
+            statusBadge.classList.remove('bg-red-900', 'text-red-300');
+        }
+    });
+
+    btnReset.addEventListener('click', () => {
+        isDrugActive = false;
+        vitKLevel = 100;
+        epoxideLevel = 0;
+        particles = [];
+        effects = [];
+        
+        // Reset Button UI
+        btnToggle.innerHTML = '<i class="fa-solid fa-pills"></i> Podaj VKA';
+        btnToggle.classList.add('bg-blue-600', 'hover:bg-blue-500');
+        btnToggle.classList.remove('bg-red-600', 'hover:bg-red-500');
+        statusBadge.innerText = "BRAK (Norma)";
+        statusBadge.classList.add('bg-green-900', 'text-green-300');
+        statusBadge.classList.remove('bg-red-900', 'text-red-300');
+    });
+
+    // Start
+    animate();
+
+</script>
+</body>
+</html>
